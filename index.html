@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator</title>
+  <style>
+    body{
+      margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#4facfe,#00f2fe);
+      font-family:'Poppins',sans-serif;
+    }
+    .calculator{
+      width:380px;background:#1c1f2b;border-radius:20px;padding:20px;
+      box-shadow:0 15px 40px rgba(0,0,0,.4);position:relative;overflow:hidden;
+    }
+    .calculator::before{
+      content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+      background:conic-gradient(#ff00c8,#7928ca,#2af598,#ff00c8);
+      animation:spin 6s linear infinite;z-index:0;
+    }
+    .calculator::after{
+      content:"";position:absolute;inset:3px;background:#1c1f2b;border-radius:18px;z-index:1;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .display{height:80px;background:rgba(255,255,255,0.05);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;color:#fff;margin-bottom:15px;position:relative;z-index:2;}
+    .display .history{font-size:14px;color:rgba(255,255,255,.6)}
+    .display .output{font-size:32px;font-weight:600;word-break:break-all}
+
+    .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative;z-index:2;}
+    button{height:60px;border-radius:12px;border:0;background:#2a2e3d;color:#fff;font-size:18px;cursor:pointer;transition:.2s;box-shadow:inset 0 -3px rgba(0,0,0,.5);}
+    button:hover{background:#3a4052;transform:translateY(-2px);}
+    button:active{transform:scale(.95)}
+    button.operator{background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;font-weight:600;}
+    button.function{background:#ff3e7f;color:#fff;}
+    .span-2{grid-column:span 2}
+
+    .footer{margin-top:14px;text-align:center;color:rgba(255,255,255,.7);font-size:13px;position:relative;z-index:2;}
+  </style>
+</head>
+<body>
+  <main class="calculator" role="application" aria-label="Calculator">
+    <section class="display" aria-live="polite">
+      <div class="history" id="history"></div>
+      <div class="output" id="output">0</div>
+    </section>
+
+    <section class="keys">
+      <button class="function" data-action="clear">C</button>
+      <button class="function" data-action="back">⌫</button>
+      <button class="function" data-action="paren">( )</button>
+      <button class="operator" data-value="/">÷</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="operator" data-value="*">×</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="operator" data-value="-">−</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="operator" data-value="+">+</button>
+
+      <button data-value="0" class="span-2">0</button>
+      <button data-value=".">.</button>
+      <button class="operator" data-action="equals">=</button>
+
+      <button class="function" data-action="fact">n!</button>
+      <button class="function" data-action="sqrt">√</button>
+      <button class="function" data-action="square">x²</button>
+      <button class="function" data-action="cube">x³</button>
+    </section>
+
+    
+  </main>
+
+  <script>
+    const historyEl = document.getElementById('history');
+    const outputEl = document.getElementById('output');
+    let expr = '';
+
+    function updateDisplay(){
+      historyEl.textContent = expr.slice(0, 100);
+      outputEl.textContent = expr === '' ? '0' : expr;
+    }
+
+    function insert(value){
+      const last = expr.slice(-1);
+      if(/[+\-*/\.]/.test(value) && /[+\-*/\.]/.test(last)){
+        if(value === '-' && last !== '-') expr += value;
+        else return;
+      } else {
+        expr += value;
+      }
+      updateDisplay();
+    }
+
+    function clearAll(){ expr = ''; updateDisplay(); }
+    function backspace(){ expr = expr.slice(0, -1); updateDisplay(); }
+    function toggleParen(){
+      const open = (expr.match(/\(/g) || []).length;
+      const close = (expr.match(/\)/g) || []).length;
+      expr += (open > close) ? ')' : '(';
+      updateDisplay();
+    }
+
+    function safeEval(s){
+      if(!/^[0-9+\-*/().\s]+$/.test(s)) throw new Error('Invalid');
+      return Function('return (' + s + ')')();
+    }
+
+    function factorial(n){
+      if(n<0) return NaN;
+      let res=1;
+      for(let i=2;i<=n;i++) res*=i;
+      return res;
+    }
+
+    function evaluate(){
+      try{
+        if(expr.trim() === '') return;
+        const result = safeEval(expr);
+        expr = String(result);
+        updateDisplay();
+      }catch(e){
+        outputEl.textContent='Error';setTimeout(updateDisplay,900);
+      }
+    }
+
+    function handleFunction(action){
+      try{
+        if(action==='fact'){
+          const num = safeEval(expr);
+          expr = String(factorial(num));
+        }else if(action==='sqrt'){
+          const num = safeEval(expr);
+          expr = String(Math.sqrt(num));
+        }else if(action==='square'){
+          const num = safeEval(expr);
+          expr = String(num*num);
+        }else if(action==='cube'){
+          const num = safeEval(expr);
+          expr = String(num*num*num);
+        }
+        updateDisplay();
+      }catch(e){
+        outputEl.textContent='Error';setTimeout(updateDisplay,900);
+      }
+    }
+
+    document.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const val=btn.getAttribute('data-value');
+        const action=btn.getAttribute('data-action');
+        if(val) insert(val);
+        else if(action==='clear') clearAll();
+        else if(action==='back') backspace();
+        else if(action==='paren') toggleParen();
+        else if(action==='equals') evaluate();
+        else if(['fact','sqrt','square','cube'].includes(action)) handleFunction(action);
+      });
+    });
+
+    window.addEventListener('keydown',e=>{
+      if(e.key>='0'&&e.key<='9') insert(e.key);
+      else if(['+','-','*','/','.','(',')'].includes(e.key)) insert(e.key);
+      else if(e.key==='Enter'){e.preventDefault();evaluate();}
+      else if(e.key==='Backspace') backspace();
+      else if(e.key.toLowerCase()==='c') clearAll();
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
